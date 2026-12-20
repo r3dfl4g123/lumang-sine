@@ -1,9 +1,11 @@
 # Lumang Sine
 
-Libreng streaming web app ng public domain na mga klasikong pelikula. Ang listahan at mga video ay galing sa Internet Archive (archive.org). Walang sariling server o database na kailangan.
+Libreng streaming web app ng mga klasikong pelikulang Tagalog (1946–1975) na public domain na sa Pilipinas. Ang mga video ay galing sa Internet Archive (archive.org). Walang sariling server o database na kailangan.
 
 ## Mga file
 - `index.html`, `style.css`, `app.js`: ang app
+- `data/pelikula.json`: ang listahan ng mga pelikula
+- `tools/build_list.py`: gumagawa ulit ng listahan mula sa Internet Archive
 - `config.js`: dito ilalagay ang AdSense publisher ID at ad slot IDs
 - `ads.txt`: palitan ang `pub-0000000000000000` ng sarili mong publisher ID
 
@@ -22,8 +24,16 @@ Libreng streaming web app ng public domain na mga klasikong pelikula. Ang listah
 
 Paalala: maaaring tanggihan ng AdSense ang site na puro embed lang ng ibang site ("low-value content"). Makakatulong kung may sarili kang nilalaman, gaya ng maikling review o kasaysayan ng bawat pelikula.
 
-## Public domain lang
-Ipinapakita lang ang mga pelikula sa koleksiyong "feature_films" ng Internet Archive na may label na public domain, o inilabas bago 1931.
+## Bakit public domain ang mga ito
+Sa Intellectual Property Code ng Pilipinas (RA 8293, Sec. 214), 50 taon mula sa pagkakalabas ang proteksyon ng pelikula, at nagsisimula ang bilang sa Enero 1 ng sumunod na taon (Sec. 215). Kaya mula Enero 1, 2026, public domain na sa Pilipinas ang mga pelikulang inilabas noong 1975 pababa. Tagalog na pelikula lang na 1975 pababa ang nasa listahan.
+
+Paalala:
+- Maaaring iba ang batas sa ibang bansa, kaya posibleng may copyright pa ang ilan sa US.
+- May ilang kopya na "restored" ng ibang kompanya, at maaari nilang i-claim ang restoration.
+- Kapag may nagreklamo tungkol sa isang pelikula, tanggalin ito sa `data/pelikula.json`.
+
+## Pag-update ng listahan
+Para isama ang mga bagong upload sa Internet Archive, patakbuhin `python3 tools/build_list.py`. Simula Enero 1, 2027, puwede nang gawing 1976 ang `LAST_YEAR` sa file na iyon.
 
 ## Sarili mong video at YouTube
 Buksan ang `config.js` at punan ang `EXTRA_ROWS`:

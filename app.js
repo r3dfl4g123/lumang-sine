@@ -1,43 +1,39 @@
 {
 const CFG = window.SITE_CONFIG || {};
-const API = "https://archive.org/advancedsearch.php";
-// Public domain lang: may label na public domain sa Internet Archive, O inilabas bago 1931 (PD na sa US).
-const PD = '(licenseurl:*publicdomain* OR year:[1890 TO 1930])';
-const BASE = `collection:feature_films AND mediatype:movies AND ${PD}`;
-
+// Lahat ng pelikula ay nasa data/pelikula.json (gawa ng tools/build_list.py):
+// mga Tagalog na pelikulang inilabas 1975 pababa, na public domain na sa Pilipinas.
+const DATA_URL = "data/pelikula.json";
+const by = (...names) => m => names.some(n => (m.director || "").toLowerCase().includes(n));
+const decade = (a, b) => m => m.year >= a && m.year <= b;
 const ROWS = [
-  { id: "popular", title: "Pinakapinapanood", q: BASE },
-  { id: "silent",  title: "Silent era (bago 1931)", q: "collection:feature_films AND mediatype:movies AND year:[1890 TO 1930]" },
-  { id: "horror",  title: "Katatakutan", q: `${BASE} AND subject:(horror)` },
-  { id: "comedy",  title: "Komedya", q: `${BASE} AND subject:(comedy)` },
-  { id: "noir",    title: "Film noir at krimen", q: `${BASE} AND subject:(noir OR crime)` },
-  { id: "scifi",   title: "Sci-fi", q: `${BASE} AND subject:(science fiction OR sci-fi)` },
-  { id: "western", title: "Western", q: `${BASE} AND subject:(western)` },
-  { id: "war",     title: "Digmaan", q: `${BASE} AND subject:(war)` }
+  { id: "70s",       title: "Dekada '70",                 test: decade(1970, 1979) },
+  { id: "60s",       title: "Dekada '60",                 test: decade(1960, 1969) },
+  { id: "50s",       title: "Dekada '50: gintong panahon", test: decade(1950, 1959) },
+  { id: "40s",       title: "Dekada '40",                 test: decade(1900, 1949) },
+  { id: "avellana",  title: "Mga pelikula ni Lamberto V. Avellana", test: by("avellana") },
+  { id: "deguzman",  title: "Mga pelikula ni Susana C. de Guzman",  test: by("guzman") },
+  { id: "constantino", title: "Mga pelikula ni F. H. Constantino",  test: by("constantino") },
+  { id: "brocka",    title: "Mga pelikula ni Lino Brocka",          test: by("brocka") }
 ];
+let FILMS = [];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const strip = s => { const d = document.createElement("div"); d.innerHTML = String(s ?? ""); return d.textContent.trim(); };
-const first = v => Array.isArray(v) ? v[0] : v;
 const img = id => `https://archive.org/services/img/${encodeURIComponent(id)}`;
 const cache = new Map();
 
-async function search(q, rows = 24) {
-  const p = new URLSearchParams({ q, rows, page: 1, output: "json" });
-  ["identifier", "title", "year", "description", "downloads"].forEach(f => p.append("fl[]", f));
-  p.append("sort[]", "downloads desc");
-  const r = await fetch(`${API}?${p}`);
+async function loadFilms() {
+  const r = await fetch(DATA_URL);
   if (!r.ok) throw new Error(r.status);
-  const docs = (await r.json()).response?.docs || [];
-  return docs.map(d => ({ id: d.identifier, title: strip(first(d.title)) || d.identifier, year: first(d.year) || "", desc: strip(first(d.description)) }))
-    .map(m => (cache.set(m.id, m), m));
+  FILMS = (await r.json()).map(f => ({ ...f, label: "Public domain sa Pilipinas" }));
+  FILMS.forEach(m => cache.set(m.id, m));
 }
+const meta = m => [m.year, m.minutes ? m.minutes + " min" : "", m.director].filter(Boolean).join(" · ");
 
 function card(m) {
   return `<button class="card" data-id="${esc(m.id)}">
     <span class="thumb" style="background-image:url('${esc(thumb(m))}')"></span>
-    <span class="t">${esc(m.title)}</span><span class="y">${esc(m.year)}</span></button>`;
+    <span class="t">${esc(m.title)}</span><span class="y">${esc([m.year, m.minutes ? m.minutes + " min" : ""].filter(Boolean).join(" · "))}</span></button>`;
 }
 
 const thumb = m => m.thumb || img(m.id);
@@ -77,7 +73,7 @@ function fill(id, list) {
 function hero(m) {
   $("hero").style.backgroundImage = `url('${thumb(m)}')`;
   $("heroTitle").textContent = m.title;
-  $("heroDesc").textContent = (m.year ? m.year + " · " : "") + (m.desc || "Klasikong pelikula mula sa Internet Archive.");
+  $("heroDesc").textContent = meta(m) + (m.desc ? " — " + m.desc : "");
   $("heroPlay").hidden = false;
   $("heroPlay").onclick = () => play(m.id);
 }
@@ -92,7 +88,7 @@ function play(id) {
   else { $("vid").removeAttribute("src"); $("vid").load(); $("frame").src = m.src || `https://archive.org/embed/${encodeURIComponent(id)}`; }
   const label = m.label || "Public domain";
   $("pTitle").textContent = m.title;
-  $("pMeta").textContent = m.year ? `${m.year} · ${label}` : label;
+  $("pMeta").textContent = [meta(m), label].filter(Boolean).join(" · ");
   $("pDesc").textContent = m.desc || "";
   $("pLink").href = m.link || `https://archive.org/details/${encodeURIComponent(id)}`;
   $("pLink").textContent = m.kind === "yt" ? "Buksan sa YouTube ↗" : file ? "Buksan ang video file ↗" : "Buksan sa Internet Archive ↗";
@@ -129,15 +125,13 @@ function showRecent() {
 }
 
 // ---- Search ----
-async function doSearch(text) {
+function doSearch(text) {
   $("row-search")?.remove();
-  if (!text) return;
-  const safe = text.replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim();
-  if (!safe) return;
-  $("rows").insertAdjacentHTML("afterbegin", rowHTML("search", `Resulta para sa “${safe}”`));
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return;
+  $("rows").insertAdjacentHTML("afterbegin", rowHTML("search", `Resulta para sa “${text}”`));
+  fill("search", FILMS.filter(m => words.every(w => [m.title, m.director, m.year, m.desc].join(" ").toLowerCase().includes(w))));
   $("row-search").scrollIntoView({ behavior: "smooth" });
-  try { fill("search", await search(`${BASE} AND title:(${safe})`, 40)); }
-  catch { fill("search", []); }
 }
 
 // ---- AdSense ----
@@ -185,18 +179,19 @@ async function start() {
   $("searchForm").addEventListener("submit", e => { e.preventDefault(); doSearch($("q").value.trim()); });
 
   const fromHash = location.hash.match(/^#v=([\w.-]+)$/);
-  if (fromHash) play(fromHash[1]);
+  if (fromHash && cache.has(fromHash[1])) play(fromHash[1]);
 
-  let ok = 0;
-  await Promise.all(ROWS.map(async (r, i) => {
-    try {
-      const list = await search(r.q);
-      fill(r.id, list);
-      ok++;
-      if (i === 0 && list.length) hero(list[Math.floor(Math.random() * Math.min(8, list.length))]);
-    } catch { fill(r.id, []); }
-  }));
-  if (!ok) $("heroDesc").textContent = "Hindi makakonekta sa Internet Archive ngayon. Subukan ulit mamaya.";
+  try {
+    await loadFilms();
+    ROWS.forEach(r => fill(r.id, FILMS.filter(r.test).sort((x, y) => y.year - x.year)));
+    const picks = FILMS.filter(m => m.desc && m.minutes >= 60);
+    if (picks.length) hero(picks[Math.floor(Math.random() * picks.length)]);
+    const v = location.hash.match(/^#v=([\w.-]+)$/);
+    if (v && cache.has(v[1]) && $("player").hidden) play(v[1]);
+  } catch {
+    ROWS.forEach(r => fill(r.id, []));
+    $("heroDesc").textContent = "Hindi ma-load ang listahan ng pelikula. Subukan ulit mamaya.";
+  }
   renderAds();
 }
 start();
