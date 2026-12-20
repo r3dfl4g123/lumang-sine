@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumang Sine</title>
+<meta name="description" content="Manood ng libreng public domain na mga klasikong pelikula mula sa Internet Archive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#">Lumang<span>Sine</span></a>
+  <form id="searchForm" class="search" role="search">
+    <input id="q" type="search" placeholder="Maghanap ng pelikula…" aria-label="Maghanap ng pelikula">
+    <button type="submit">Hanapin</button>
+  </form>
+</header>
+
+<main>
+  <section id="hero" class="hero" aria-live="polite">
+    <div class="hero-in">
+      <p class="tag">Libre at legal: public domain na mga pelikula</p>
+      <h1 id="heroTitle">Mga klasikong pelikula, panoorin nang libre</h1>
+      <p id="heroDesc" class="hero-desc">Kinukuha ang listahan mula sa Internet Archive…</p>
+      <button id="heroPlay" class="btn" hidden>▶ Panoorin</button>
+    </div>
+  </section>
+
+  <section id="player" class="player" hidden>
+    <div class="player-in">
+      <div class="frame"><iframe id="frame" title="Video player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe><video id="vid" controls playsinline hidden></video></div>
+      <div class="info">
+        <button id="close" class="close" aria-label="Isara">✕ Isara</button>
+        <h2 id="pTitle"></h2>
+        <p id="pMeta" class="meta"></p>
+        <p id="pDesc" class="desc"></p>
+        <a id="pLink" target="_blank" rel="noopener">Buksan sa Internet Archive ↗</a>
+      </div>
+    </div>
+    <div class="ad" data-slot="player"></div>
+  </section>
+
+  <div id="rows"></div>
+</main>
+
+<footer class="foot">
+  <p>Lahat ng pelikula ay galing sa <a href="https://archive.org/details/feature_films" target="_blank" rel="noopener">Internet Archive</a>. Ipinapakita lang ang mga pelikulang may label na public domain doon, o inilabas bago 1931 (public domain na sa US). Ang mga video sa ibang row ay sarili naming video o opisyal na upload sa YouTube. Kung may reklamo sa isang pelikula, i-report ito sa Internet Archive.</p>
+  <p>© <span id="yr"></span> Lumang Sine</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
